@@ -1068,13 +1068,20 @@
           </div>
         </div>
       </div>
-      <form class="contact-form" onsubmit="return false;">
-        <input type="text" placeholder="Your Name">
-        <input type="email" placeholder="Email Address">
-        <input type="tel" placeholder="Phone Number">
-        <textarea placeholder="Your Message / Query"></textarea>
-        <button type="submit">Send Message →</button>
-      </form>
+     <form class="contact-form" id="enquiryForm">
+  <input type="hidden" name="access_key" value="e512b528-54e4-4b86-890d-ef1dd0f8467d">
+  <input type="hidden" name="subject" value="New Enquiry - Indu Technosavys Website">
+  <input type="hidden" name="from_name" value="Indu Technosavys Website">
+  <!-- spam trap -->
+  <input type="checkbox" name="botcheck" style="display:none">
+
+  <input type="text" name="name" placeholder="Your Name" required>
+  <input type="email" name="email" placeholder="Email Address" required>
+  <input type="tel" name="phone" placeholder="Phone Number" required>
+  <textarea name="message" placeholder="Your Message / Query" required></textarea>
+  <button type="submit" id="formBtn">Send Message →</button>
+  <div id="formStatus" style="font-size:0.85rem;min-height:1.2em;"></div>
+</form>  
     </div>
   </section>
 
@@ -1223,6 +1230,41 @@
         }
       });
     }
+    // ── Enquiry form ──
+document.getElementById('enquiryForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const btn = document.getElementById('formBtn');
+  const status = document.getElementById('formStatus');
+
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  status.style.color = '#555';
+  status.textContent = '';
+
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body: new FormData(form)
+    });
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      status.style.color = '#16a34a';
+      status.textContent = '✓ Thank you! Your enquiry has been sent. We will contact you soon.';
+      form.reset();
+    } else {
+      throw new Error(data.message || 'Failed');
+    }
+  } catch (err) {
+    status.style.color = '#dc2626';
+    status.textContent = 'Sorry, something went wrong. Please email us at indutechnosavys@gmail.com or call us.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send Message →';
+  }
+});
   </script>
 
   <!-- VIDEO POPUP MODAL -->
