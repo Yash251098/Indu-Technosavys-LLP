@@ -1230,12 +1230,26 @@
         }
       });
     }
-    // ── Enquiry form ──
+    // ── Enquiry form: Email + WhatsApp ──
+const WHATSAPP_NUMBER = '919921300041'; // country code + number, no + or spaces
+
+function buildWhatsAppUrl(fd) {
+  const text =
+    '*New Enquiry - Indu Technosavys*\n\n' +
+    'Name: ' + fd.get('name') + '\n' +
+    'Phone: ' + fd.get('phone') + '\n' +
+    'Email: ' + fd.get('email') + '\n' +
+    'Message: ' + fd.get('message');
+  return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text);
+}
+
 document.getElementById('enquiryForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target;
   const btn = document.getElementById('formBtn');
   const status = document.getElementById('formStatus');
+  const fd = new FormData(form);
+  const waUrl = buildWhatsAppUrl(fd);
 
   btn.disabled = true;
   btn.textContent = 'Sending...';
@@ -1243,23 +1257,27 @@ document.getElementById('enquiryForm').addEventListener('submit', async (e) => {
   status.textContent = '';
 
   try {
+    // 1) Email
     const res = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       headers: { 'Accept': 'application/json' },
-      body: new FormData(form)
+      body: fd
     });
     const data = await res.json();
+    if (!(res.ok && data.success)) throw new Error(data.message || 'Failed');
 
-    if (res.ok && data.success) {
-      status.style.color = '#16a34a';
-      status.textContent = '✓ Thank you! Your enquiry has been sent. We will contact you soon.';
-      form.reset();
-    } else {
-      throw new Error(data.message || 'Failed');
-    }
+    // 2) Success message + WhatsApp link (fallback)
+    status.style.color = '#16a34a';
+    status.innerHTML = '✓ Enquiry emailed! Please also tap Send in WhatsApp: ' +
+      '<a href="' + waUrl + '" target="_blank" rel="noopener" style="color:#16a34a;font-weight:600;">Continue on WhatsApp →</a>';
+    form.reset();
+
+    // 3) Try to open WhatsApp automatically
+    window.open(waUrl, '_blank');
   } catch (err) {
     status.style.color = '#dc2626';
-    status.textContent = 'Sorry, something went wrong. Please email us at indutechnosavys@gmail.com or call us.';
+    status.innerHTML = 'Sorry, the email could not be sent. ' +
+      '<a href="' + waUrl + '" target="_blank" rel="noopener" style="color:#dc2626;font-weight:600;">Send via WhatsApp instead →</a>';
   } finally {
     btn.disabled = false;
     btn.textContent = 'Send Message →';
